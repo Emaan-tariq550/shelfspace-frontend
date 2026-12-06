@@ -14,6 +14,7 @@ function LibrarianApplication() {
     email: "",
     phone: "",
     employee_id: "",
+    library_code: "",
     password: "",
     confirmPassword: "",
   });
@@ -36,12 +37,17 @@ function LibrarianApplication() {
       newErrors.email = "Email is required";
     } else if (!isValidEmail(form.email.trim())) {
       newErrors.email = "Enter a valid email address";
+    } else if (!form.email.trim().toLowerCase().endsWith("@gmail.com")) {
+      newErrors.email = "Librarians must use a Gmail address";
     }
     if (form.phone.trim() !== "" && !isValidPhone(form.phone.trim())) {
       newErrors.phone = "Use at least 7 digits. Only digits, +, - and spaces are allowed";
     }
     if (form.employee_id.trim() === "") {
       newErrors.employee_id = "Employee ID is required";
+    }
+    if (form.library_code.trim() === "") {
+      newErrors.library_code = "Library code is required";
     }
     if (form.password.length < MIN_PASSWORD_LENGTH) {
       newErrors.password = "Password must be at least " + MIN_PASSWORD_LENGTH + " characters";
@@ -64,6 +70,7 @@ function LibrarianApplication() {
       email: form.email.trim(),
       password: form.password,
       employee_id: form.employee_id.trim(),
+      library_code: form.library_code.trim().toUpperCase(),
     };
     if (form.phone.trim() !== "") {
       data.phone = form.phone.trim();
@@ -87,8 +94,8 @@ function LibrarianApplication() {
           <Clock size={40} />
           <h3>Waiting for approval</h3>
           <p>
-            A SuperAdmin will review your application and assign you to a library. You can
-            sign in after your application is approved.
+            A SuperAdmin will review your application for the library you chose. You can sign
+            in after your application is approved, and you will start in that library.
           </p>
           <Link to="/" className="btn btn-primary btn-pill">
             Back to Home
@@ -117,6 +124,10 @@ function LibrarianApplication() {
 
         <Field label="Employee ID" error={errors.employee_id}>
           <input name="employee_id" value={form.employee_id} onChange={handleChange} />
+        </Field>
+
+        <Field label="Library code (for example EDU-1234)" error={errors.library_code}>
+          <input name="library_code" value={form.library_code} onChange={handleChange} />
         </Field>
 
         <Field label="Password" error={errors.password}>

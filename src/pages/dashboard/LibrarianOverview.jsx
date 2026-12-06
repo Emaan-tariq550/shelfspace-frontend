@@ -15,6 +15,7 @@ import StatCard from "../../components/StatCard.jsx";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import Loader from "../../components/Loader.jsx";
 import Alert from "../../components/Alert.jsx";
+import NoLibraryNotice from "../../components/NoLibraryNotice.jsx";
 
 function LibrarianOverview() {
   const { user } = useAuth();
@@ -59,12 +60,7 @@ function LibrarianOverview() {
   if (loading) return <Loader text="Loading your library..." />;
 
   if (!user.library_id) {
-    return (
-      <div className="empty-box big">
-        <h3>You are not assigned to a library yet</h3>
-        <p>A SuperAdmin must assign you to a library. After that, sign in again to see your dashboard.</p>
-      </div>
-    );
+    return <NoLibraryNotice />;
   }
 
   if (error) return <Alert type="error">{error}</Alert>;

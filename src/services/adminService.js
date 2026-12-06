@@ -42,8 +42,11 @@ export function listLibrarians() {
   return api.get("/librarians");
 }
 
-export function approveLibrarian(userId) {
-  return api.post("/librarians/" + userId + "/approve");
+// Approving a librarian also gives the library, in ONE step.
+// If libraryId is empty, the backend uses the library the librarian applied for.
+export function approveLibrarian(userId, libraryId) {
+  const body = libraryId ? { library_id: libraryId } : {};
+  return api.post("/librarians/" + userId + "/approve", body);
 }
 
 export function rejectLibrarian(userId) {
