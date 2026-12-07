@@ -139,7 +139,13 @@ function LoansPage() {
       render: (loan) => (
         <>
           <StatusBadge status={loan.is_overdue ? "overdue" : loan.status} />
-          {loan.is_overdue && <div className="muted small">{loan.days_overdue} day(s) late</div>}
+          {loan.is_overdue && (
+            <div className="muted small">
+              {loan.days_overdue > 0
+                ? loan.days_overdue + " day(s) late"
+                : "Past the due time (fine counts full late days)"}
+            </div>
+          )}
         </>
       ),
     }

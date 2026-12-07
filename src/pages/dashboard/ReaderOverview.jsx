@@ -3,6 +3,7 @@ import { BookMarked, Clock, CalendarClock, Wallet, BookOpen } from "lucide-react
 import { useAuth } from "../../context/AuthContext.jsx";
 import {
   fetchLoans,
+  fetchOverdueLoans,
   fetchReservations,
   fetchFines,
   fetchBooks,
@@ -28,6 +29,7 @@ function ReaderOverview() {
         const loansResponse = await fetchLoans();
         const reservationsResponse = await fetchReservations({ status: "active" });
         const finesResponse = await fetchFines();
+        const overdueResponse = await fetchOverdueLoans();
         const booksResponse = await fetchBooks();
 
         let benefits = null;
@@ -47,6 +49,12 @@ function ReaderOverview() {
         const activeLoans = loans.filter((loan) => loan.status === "borrowed");
         const overdueLoans = activeLoans.filter((loan) => loan.is_overdue);
 
+        // Late books that are not returned yet have NO real fine. The backend gives an estimate.
+        let runningFine = 0;
+        for (const loan of overdueResponse.data.data) {
+          runningFine = runningFine + loan.estimated_fine;
+        }
+
         setInfo({
           titles: titles,
           recentLoans: loans.slice(-5).reverse(),
@@ -54,6 +62,7 @@ function ReaderOverview() {
           overdueCount: overdueLoans.length,
           reservationCount: reservationsResponse.data.data.length,
           outstanding: finesResponse.data.total_outstanding,
+          runningFine: Math.round(runningFine * 100) / 100,
           bookCount: books.length,
           benefits: benefits,
         });
@@ -94,7 +103,18 @@ function ReaderOverview() {
         <StatCard icon={BookMarked} label="Books borrowed now" value={info.activeCount} />
         <StatCard icon={Clock} label="Overdue loans" value={info.overdueCount} />
         <StatCard icon={CalendarClock} label="Active reservations" value={info.reservationCount} />
-        <StatCard icon={Wallet} label="Outstanding fines" value={formatMoney(info.outstanding)} />
+        <StatCard
+          icon={Wallet}
+          label="Outstanding fines"
+          value={formatMoney(info.outstanding)}
+          note="Pay these at the library desk"
+        />
+        <StatCard
+          icon={Clock}
+          label="Late fine so far (estimate)"
+          value={formatMoney(info.runningFine)}
+          note="Becomes a real fine when the late book is returned"
+        />
       </div>
 
       {info.benefits && (

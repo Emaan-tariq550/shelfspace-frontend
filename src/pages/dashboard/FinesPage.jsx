@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Wallet, FileText } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { listFines } from "../../services/fineService.js";
+import { listOverdueLoans } from "../../services/loanService.js";
+import { fetchMyLibraries } from "../../services/dashboardService.js";
 import { getErrorMessage } from "../../services/api.js";
 import { formatDate, formatMoney } from "../../utils/format.js";
 import DataTable from "../../components/DataTable.jsx";
@@ -39,6 +41,11 @@ function FinesPage() {
   const [savedPayment, setSavedPayment] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  // Readers only: library names (a Member can have fines in many libraries)
+  // and the late books that are not returned yet (they have no real fine until returned).
+  const [libraryNames, setLibraryNames] = useState({});
+  const [lateInfo, setLateInfo] = useState({ count: 0, total: 0 });
+
   const [detailsFine, setDetailsFine] = useState(null);
   const [payFine, setPayFine] = useState(null);
 
@@ -72,6 +79,45 @@ function FinesPage() {
     };
   }, [filter, appliedReaderId, isLibrarian, reloadKey]);
 
+  useEffect(() => {
+    if (isLibrarian) return;
+    let cancelled = false;
+
+    async function loadReaderInfo() {
+      try {
+        const libraryResponse = await fetchMyLibraries();
+        const names = {};
+        for (const library of libraryResponse.data.data) {
+          names[library.library_id] = library.name;
+        }
+        if (!cancelled) setLibraryNames(names);
+      } catch {
+        // Library names are optional. We show the library id instead.
+      }
+
+      try {
+        const overdueResponse = await listOverdueLoans();
+        let total = 0;
+        for (const loan of overdueResponse.data.data) {
+          total = total + loan.estimated_fine;
+        }
+        if (!cancelled) {
+          setLateInfo({
+            count: overdueResponse.data.data.length,
+            total: Math.round(total * 100) / 100,
+          });
+        }
+      } catch {
+        // The late book hint is optional.
+      }
+    }
+
+    loadReaderInfo();
+    return () => {
+      cancelled = true;
+    };
+  }, [isLibrarian, reloadKey]);
+
   function handleReaderSearch(event) {
     event.preventDefault();
     setAppliedReaderId(readerId.trim());
@@ -91,6 +137,12 @@ function FinesPage() {
 
   if (isLibrarian) {
     columns.push({ key: "user_id", label: "Reader" });
+  } else {
+    columns.push({
+      key: "library_id",
+      label: "Pay at library",
+      render: (fine) => libraryNames[fine.library_id] || fine.library_id,
+    });
   }
 
   columns.push(
@@ -127,8 +179,16 @@ function FinesPage() {
       <p className="welcome-sub">
         {isLibrarian
           ? "Fines of your library. Record a payment when a reader pays at the desk."
-          : "Fines created when a book is returned late. Payments are recorded by the librarian."}
+          : "A fine is created when a librarian takes a late book back. You pay it at the desk of that library, and the librarian records it."}
       </p>
+
+      {!isLibrarian && lateInfo.count > 0 && (
+        <Alert type="info">
+          You have {lateInfo.count} late book(s) that are not returned yet.
+          {lateInfo.total > 0 && " Estimated fine so far: " + formatMoney(lateInfo.total) + "."}{" "}
+          It becomes a real fine, shown below, when the librarian takes the book back.
+        </Alert>
+      )}
 
       {savedPayment && <PaymentSavedAlert result={savedPayment} onError={setActionError} />}
       {actionError && <Alert type="error">{actionError}</Alert>}
